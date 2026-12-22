@@ -6,8 +6,10 @@ Authors: Christian Merten
 module
 
 public import Mathlib.Algebra.Category.Ring.Under.Limits
+public import Mathlib.Algebra.Category.Ring.Under.Property
 public import Mathlib.AlgebraicGeometry.ColimitsOver
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
+public import Mathlib.AlgebraicGeometry.Morphisms.AffineAnd
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.CategoryTheory.MorphismProperty.OverAdjunction
 
@@ -26,6 +28,9 @@ affine, this category is equivalent to the opposite of the category of `Γ(S, �
   the pushout of algebras.
 - `AlgebraicGeometry.AffineOver.hasFiniteColimits`: `AffineOver S` has finite colimits for any
   scheme `S`. They commute with base change along open immersions from affine schemes.
+- `AlgebraicGeometry.AffineOver.hasFiniteColimits_over`: If `P` is affine locally given by a
+  property of ring homomorphisms that is stable under finite products and equalizers, then
+  `P.Over ⊤ S` has finite colimits.
 -/
 
 @[expose] public section
@@ -236,6 +241,62 @@ instance {U : Scheme.{u}} (f : U ⟶ S) [IsOpenImmersion f] [IsAffine U] :
   exact ⟨fun J _ _ ↦ preservesColimitsOfShape_of_natIso iso.symm⟩
 
 end Colimits
+
+section AffineAnd
+
+variable {Q : ∀ {R S : Type u} [CommRing R] [CommRing S], (R →+* S) → Prop}
+  (P : MorphismProperty Scheme.{u}) [HasAffineProperty P (affineAnd Q)]
+
+/-- The property of objects of `AffineOver S` that the structure morphism satisfies `P`. -/
+abbrev objectProperty : ObjectProperty (AffineOver S) := fun X ↦ P X.hom
+
+lemma isClosedUnderFiniteColimits_objectProperty (hQi : RingHom.RespectsIso Q)
+    (hQp : RingHom.HasFiniteProducts Q) (hQe : RingHom.HasEqualizers Q) :
+    (objectProperty S P).IsClosedUnderFiniteColimits where
+  isClosedUnderColimitsOfShape J _ _ := by
+    wlog hS : IsAffine S generalizing S
+    · refine ⟨fun X ⟨pres, h⟩ ↦ ?_⟩
+      refine (IsZariskiLocalAtTarget.iff_of_openCover (P := P) S.affineCover).mpr fun i ↦ ?_
+      have hi : IsAffine (S.affineCover.X i) := isAffine_Spec _
+      have := this (S.affineCover.X i) hi
+      exact ObjectProperty.ColimitOfShape.prop (P := objectProperty _ P) (J := J)
+        ⟨pres.map (pullback (S.affineCover.f i)), fun j ↦
+          IsZariskiLocalAtTarget.of_isPullback (.of_hasPullback _ _) (h j)⟩
+    · have := CommRingCat.Under.isClosedUnderFiniteLimits hQi hQp hQe Γ(S, ⊤)
+      have h : (objectProperty S P).op =
+          (RingHom.toMorphismProperty Q).underObj.inverseImage (Γ S) := by
+        ext X
+        exact (HasAffineProperty.iff_of_isAffine (P := P)).trans
+          (and_iff_right (inferInstanceAs (IsAffine X.unop.left)))
+      rw [ObjectProperty.isClosedUnderColimitsOfShape_iff_op, h]
+      infer_instance
+
+instance : HasFiniteColimits (MorphismProperty.Over affineHom ⊤ S) :=
+  inferInstanceAs <| HasFiniteColimits (AffineOver S)
+
+/-- If `P` is affine locally given by a property of ring homomorphisms that is stable under finite
+products and equalizers, the inclusion of `P.Over ⊤ S` into `AffineOver S` creates finite
+colimits. -/
+@[instance_reducible]
+def createsFiniteColimitsChangeProp (hP : P ≤ affineHom) (hQi : RingHom.RespectsIso Q)
+    (hQp : RingHom.HasFiniteProducts Q) (hQe : RingHom.HasEqualizers Q) :
+    CreatesFiniteColimits (MorphismProperty.Over.changeProp S hP (le_refl ⊤)) where
+  createsFiniteColimits _ _ _ :=
+    { CreatesColimit {D} :=
+        haveI := isClosedUnderFiniteColimits_objectProperty S P hQi hQp hQe
+        createsColimitOfFullyFaithfulOfIso
+          (.mk ⊤ (colimit (D ⋙ MorphismProperty.Over.changeProp S hP le_rfl)).hom <|
+            (objectProperty S P).prop_colimit _ fun j ↦ (D.obj j).prop) (Iso.refl _) }
+
+lemma hasFiniteColimits_over (hQi : RingHom.RespectsIso Q)
+    (hQp : RingHom.HasFiniteProducts Q) (hQe : RingHom.HasEqualizers Q) :
+    HasFiniteColimits (P.Over ⊤ S) where
+  out _ _ _ :=
+    have hP : P ≤ affineHom := HasAffineProperty.affineAnd_le_isAffineHom P inferInstance
+    have := createsFiniteColimitsChangeProp S P hP hQi hQp hQe
+    ⟨fun D ↦ hasColimit_of_created D (MorphismProperty.Over.changeProp S hP le_rfl)⟩
+
+end AffineAnd
 
 end AffineOver
 
