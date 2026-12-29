@@ -18,6 +18,9 @@ after sheafification) is the class of morphisms that are both locally injective
 and locally surjective (i.e. locally bijective). We prove that this holds iff
 for any presheaf `P : Cᵒᵖ ⥤ A`, the sheafification map `toSheafify J P` is locally bijective.
 We show that this holds under certain universe assumptions.
+
+For presheaves of types, one of the implications holds without any assumption: locally bijective
+morphisms always satisfy `J.W`, see `GrothendieckTopology.W_of_isLocallyBijective_type`.
 -/
 
 public section
@@ -95,6 +98,25 @@ end Sheaf
 variable (J A)
 
 namespace GrothendieckTopology
+
+/-- A locally bijective morphism of presheaves of types satisfies `J.W`. In contrast to
+`W_of_isLocallyBijective`, this holds in any universe and for any site. -/
+lemma W_of_isLocallyBijective_type {P Q : Cᵒᵖ ⥤ Type w} (f : P ⟶ Q)
+    [Presheaf.IsLocallyInjective J f] [Presheaf.IsLocallySurjective J f] : J.W f := by
+  intro F hF
+  refine ⟨fun φ₁ φ₂ h ↦ ?_, fun ψ ↦ ?_⟩
+  · refine NatTrans.ext (funext fun X ↦ ConcreteCategory.hom_ext _ _ fun s ↦ ?_)
+    refine hF.isSeparated _ _ (Presheaf.imageSieve_mem J f s) _ _ fun Y g ⟨x, hx⟩ ↦ ?_
+    rw [← NatTrans.naturality_apply, ← NatTrans.naturality_apply, ← hx]
+    exact congr(($h).app _ x)
+  · let φ : (Subfunctor.range f).toFunctor ⟶ F := Subfunctor.descRange f ψ fun X x y h ↦ by
+      refine hF.isSeparated _ _ (Presheaf.equalizerSieve_mem J f x y h) _ _ fun Y g hg ↦ ?_
+      simpa only [← NatTrans.naturality_apply] using congr(ψ.app _ $hg)
+    let i : Q ⟶ ((Subfunctor.range f).sheafify J).toFunctor := Subfunctor.lift (𝟙 Q)
+      (by simp [(Presheaf.isLocallySurjective_iff_range_sheafify_eq_top' J f).1 inferInstance])
+    refine ⟨i ≫ Subfunctor.sheafifyLift _ φ ((isSheaf_iff_isSheaf_of_type _ _).1 hF), ?_⟩
+    exact (congr(Subfunctor.toRange f ≫ $(Subfunctor.to_sheafifyLift _ φ _))).trans
+      (Subfunctor.toRange_descRange _ _ _)
 
 /-- Given a category `C` equipped with a Grothendieck topology `J` and a concrete category `A`,
 this property holds if a morphism in `Cᵒᵖ ⥤ A` satisfies `J.W` (i.e. becomes an iso after

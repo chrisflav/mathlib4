@@ -23,7 +23,34 @@ universe v v₁ u₁ u w
 open CategoryTheory
 
 variable {C : Type u₁} [Category.{v₁} C] {J : GrothendieckTopology C}
-  (R : Sheaf J RingCat.{u})
+
+variable (J) in
+/-- A locally bijective morphism of presheaves of abelian groups satisfies `J.W`. In contrast to
+`W_of_isLocallyBijective`, this holds in any universe and for any site. -/
+lemma CategoryTheory.GrothendieckTopology.W_of_isLocallyBijective_addCommGrpCat
+    {P Q : Cᵒᵖ ⥤ AddCommGrpCat.{v}} (f : P ⟶ Q)
+    [Presheaf.IsLocallyInjective J f] [Presheaf.IsLocallySurjective J f] : J.W f := by
+  intro F hF
+  have : Presheaf.IsLocallySurjective J (Functor.whiskerRight f (forget _)) := by
+    rwa [← Presheaf.isLocallySurjective_iff_whisker_forget]
+  have hW := J.W_of_isLocallyBijective_type (Functor.whiskerRight f (forget _)) _
+    (GrothendieckTopology.HasSheafCompose.isSheaf (F := forget AddCommGrpCat.{v}) F hF)
+  refine ⟨fun φ₁ φ₂ h ↦ ((Functor.whiskeringRight _ _ _).obj (forget _)).map_injective
+    (hW.1 congr(Functor.whiskerRight $h (forget _))), fun ψ ↦ ?_⟩
+  obtain ⟨φ, hφ⟩ := hW.2 (Functor.whiskerRight ψ (forget _))
+  have hφ' {X} (x : P.obj X) : φ.app X (f.app X x) = ψ.app X x := congr(($hφ).app X x)
+  have hnat {X Y} (g : X ⟶ Y) (s : Q.obj X) : φ.app Y (Q.map g s) = F.map g (φ.app X s) :=
+    NatTrans.naturality_apply φ g s
+  have hadd {X} (x y : Q.obj X) :
+      (φ.app X (x + y) : F.obj X) = (φ.app X x : F.obj X) + (φ.app X y : F.obj X) := by
+    refine hF.isSeparated _ _ (J.intersection_covering (Presheaf.imageSieve_mem J f x)
+      (Presheaf.imageSieve_mem J f y)) _ _ fun Y g ⟨⟨a, ha⟩, ⟨b, hb⟩⟩ ↦ ?_
+    rw [← hnat, map_add, ← ha, ← hb, ← map_add, hφ', map_add, ← hφ', ← hφ', ha, hb, hnat, hnat]
+    exact (map_add (F.map g.op).hom _ _).symm
+  exact ⟨{ app X := AddCommGrpCat.ofHom (AddMonoidHom.mk' (φ.app X) hadd)
+           naturality X Y g := by ext s; exact hnat g s }, by ext X x; exact hφ' x⟩
+
+variable (R : Sheaf J RingCat.{u})
 
 /-- A sheaf of modules is a presheaf of modules such that the underlying presheaf
 of abelian groups is a sheaf. -/
@@ -205,7 +232,6 @@ abbrev IsLocallyInjective : Prop :=
   Presheaf.IsLocallyInjective J ((PresheafOfModules.toPresheaf R).map f)
 
 variable {N : PresheafOfModules.{v} R} (hN : Presheaf.IsSheaf J N.presheaf)
-  [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
   [IsLocallySurjective J f] [IsLocallyInjective J f]
 
 variable {J}
@@ -216,10 +242,10 @@ set_option backward.isDefEq.respectTransparency false in
 @[simps]
 noncomputable def homEquivOfIsLocallyBijective : (M₂ ⟶ N) ≃ (M₁ ⟶ N) where
   toFun φ := f ≫ φ
-  invFun ψ := homMk (((J.W_of_isLocallyBijective
+  invFun ψ := homMk (((J.W_of_isLocallyBijective_addCommGrpCat
       ((PresheafOfModules.toPresheaf R).map f)).homEquiv _ hN).symm
       ((PresheafOfModules.toPresheaf R).map ψ)) (by
-        obtain ⟨φ, hφ⟩ := ((J.W_of_isLocallyBijective
+        obtain ⟨φ, hφ⟩ := ((J.W_of_isLocallyBijective_addCommGrpCat
           ((PresheafOfModules.toPresheaf R).map f)).homEquiv _ hN).surjective
           ((PresheafOfModules.toPresheaf R).map ψ)
         simp only [← hφ, Equiv.symm_apply_apply]
@@ -235,11 +261,11 @@ noncomputable def homEquivOfIsLocallyBijective : (M₂ ⟶ N) ≃ (M₁ ⟶ N) w
         rw [← hφ', M₂.map_smul, ← hx, ← (f.app _).hom.map_smul, hφ, (ψ.app _).hom.map_smul,
           ← hφ, hx, N.map_smul, hφ'])
   left_inv φ := (toPresheaf _).map_injective
-    (((J.W_of_isLocallyBijective
+    (((J.W_of_isLocallyBijective_addCommGrpCat
       ((PresheafOfModules.toPresheaf R).map f)).homEquiv _ hN).left_inv
       ((PresheafOfModules.toPresheaf R).map φ))
   right_inv ψ := (toPresheaf _).map_injective
-    (((J.W_of_isLocallyBijective
+    (((J.W_of_isLocallyBijective_addCommGrpCat
       ((PresheafOfModules.toPresheaf R).map f)).homEquiv _ hN).right_inv
       ((PresheafOfModules.toPresheaf R).map ψ))
 

@@ -110,6 +110,28 @@ instance [Mono p] : IsIso (toRange p) := by
   · rw [← epi_iff_surjective]
     infer_instance
 
+section
+
+variable (q : F' ⟶ F'')
+  (h : ∀ ⦃i : C⦄ (x y : F'.obj i), p.app i x = p.app i y → q.app i x = q.app i y)
+
+/-- If a morphism `q : F' ⟶ F''` of type-valued functors identifies all sections which are
+identified by `p : F' ⟶ F`, then `q` factors through the range of `p`. -/
+noncomputable def descRange : (range p).toFunctor ⟶ F'' where
+  app i := ↾fun x ↦ q.app i x.property.choose
+  naturality i j g := by
+    ext x
+    refine (h _ (F'.map g x.property.choose) ?_).trans (NatTrans.naturality_apply q g _)
+    rw [NatTrans.naturality_apply, x.property.choose_spec]
+    exact ((range p).toFunctor.map g x).property.choose_spec
+
+@[reassoc (attr := simp)]
+lemma toRange_descRange : toRange p ≫ descRange p q h = q := by
+  ext i x
+  exact h _ _ ((toRange p).app i x).property.choose_spec
+
+end
+
 lemma range_comp_le (f : F ⟶ F') (g : F' ⟶ F'') :
     range (f ≫ g) ≤ range g := fun _ _ _ ↦ by aesop
 

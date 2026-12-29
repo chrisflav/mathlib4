@@ -350,8 +350,6 @@ set_option backward.isDefEq.respectTransparency false in
 instance : IsLocallySurjective J (toSheafify α φ) := by
   dsimp [IsLocallySurjective]; infer_instance
 
-variable [J.WEqualsLocallyBijective AddCommGrpCat.{v}]
-
 /-- The bijection `((sheafify α φ).val ⟶ F) ≃ (M₀ ⟶ (restrictScalars α).obj F)` which
 is part of the universal property of the sheafification of the presheaf of modules `M₀`,
 when `F` is a presheaf of modules which is a sheaf. -/
@@ -395,7 +393,7 @@ noncomputable def sheafifyMap (fac : (toPresheaf R₀).map τ₀ ≫ φ' = φ �
   val := homMk τ.hom (fun X r m ↦ by
     let f := (sheafifyHomEquiv' α φ (by exact A'.property)).symm (τ₀ ≫ toSheafify α φ')
     suffices τ.hom = (toPresheaf _).map f by simpa only [this] using! (f.app X).hom.map_smul r m
-    apply ((J.W_of_isLocallyBijective φ).homEquiv _ A'.property).injective
+    apply ((J.W_of_isLocallyBijective_addCommGrpCat φ).homEquiv _ A'.property).injective
     dsimp [f]
     erw [comp_toPresheaf_map_sheafifyHomEquiv'_symm_hom]
     rw [← fac, Functor.map_comp, toPresheaf_map_toSheafify])
