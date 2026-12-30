@@ -28,13 +28,13 @@ a precoverage `K` on `C`.
 
 public section
 
-universe v u
+universe w v u
 
 open CategoryTheory Limits
 
 namespace CategoryTheory.MorphismProperty
 
-variable {C : Type*} [Category* C]
+variable {C : Type u} [Category.{v} C]
 
 variable {P : MorphismProperty C} {S : C} [P.IsStableUnderComposition]
 
@@ -85,6 +85,20 @@ lemma coverPreserving_comap_forget (H : K ≤ P.precoverage) :
   have := MorphismProperty.locallyCoverDense_forget_of_le (S := S) K H
   rw [toGrothendieck_comap_forget_eq_restrictedTopology _ H]
   exact Functor.coverPreserving_restrictedTopology (Over.forget P ⊤ S) (K.toGrothendieck.over S)
+
+variable {K} in
+lemma mem_toGrothendieck_comap_forget_iff [Precoverage.Small.{w} K] (H : K ≤ P.precoverage)
+    {X : P.Over ⊤ S} {R : Sieve X} :
+    R ∈ (K.comap (Over.forget P ⊤ S ⋙ CategoryTheory.Over.forget S)).toGrothendieck X ↔
+      ∃ 𝒰 : K.ZeroHypercover.{w} X.left, ∀ i,
+        R (Over.homMk (𝒰.f i) :
+          Over.mk ⊤ (𝒰.f i ≫ X.hom) (P.comp_mem _ _ (H _ 𝒰.mem₀ ⟨i⟩) X.prop) ⟶ X) := by
+  have := locallyCoverDense_forget_of_le (S := S) K H
+  rw [toGrothendieck_comap_forget_eq_restrictedTopology K H, Functor.mem_restrictedTopology_iff,
+    mem_over_toGrothendieck_iff.{w}]
+  exact exists_congr fun 𝒰 ↦ forall_congr' fun i ↦
+    Sieve.mem_functorPushforward_iff_of_full_of_faithful (Over.forget P ⊤ S) R
+      (Over.homMk (𝒰.f i) : Over.mk ⊤ (𝒰.f i ≫ X.hom) (P.comp_mem _ _ (H _ 𝒰.mem₀ ⟨i⟩) X.prop) ⟶ X)
 
 end
 

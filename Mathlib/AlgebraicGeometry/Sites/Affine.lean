@@ -5,7 +5,9 @@ Authors: Christian Merten, Joël Riou
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Sites.Small
+public import Mathlib.AlgebraicGeometry.Sites.Pretopology
+public import Mathlib.CategoryTheory.Limits.MorphismProperty
+public import Mathlib.CategoryTheory.Sites.DenseSubsite.InducedTopology
 public import Mathlib.CategoryTheory.Sites.DenseSubsite.OneHypercoverDense
 
 /-!
@@ -42,45 +44,62 @@ noncomputable def affineOverMk {P : MorphismProperty Scheme.{u}} {R : CommRingCa
     P.CostructuredArrow ⊤ Scheme.Spec S :=
   .mk ⊤ f hf
 
+section
+
+variable (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAtSource P] {K : Precoverage Scheme.{u}}
+
+lemma ofArrows_affineOpenCover_mem (hK : zariskiPrecoverage ≤ K) {X : P.Over ⊤ S}
+    (𝒰 : X.left.AffineOpenCover) :
+    Sieve.ofArrows (fun i ↦ (CostructuredArrow.toOver P Scheme.Spec S).obj
+        (affineOverMk (𝒰.f i ≫ X.hom) (IsZariskiLocalAtSource.comp X.prop (𝒰.f i))))
+      (fun i ↦ Over.homMk (𝒰.f i)) ∈
+      (K.comap (Over.forget P ⊤ S ⋙ CategoryTheory.Over.forget S)).toGrothendieck X := by
+  refine Precoverage.generate_mem_toGrothendieck ?_
+  rw [Precoverage.mem_comap_iff, Presieve.map_ofArrows]
+  exact hK _ 𝒰.openCover.mem₀
+
+lemma isCoverDense_toOver_Spec_of_le (hK : zariskiPrecoverage ≤ K) :
+    (CostructuredArrow.toOver P Scheme.Spec S).IsCoverDense
+      (K.comap (Over.forget P ⊤ S ⋙ CategoryTheory.Over.forget S)).toGrothendieck where
+  is_cover X := by
+    refine GrothendieckTopology.superset_covering _ ?_
+      (ofArrows_affineOpenCover_mem P hK X.left.affineOpenCover)
+    rw [Sieve.ofArrows, Sieve.generate_le_iff, Presieve.ofArrows_le_iff]
+    exact fun i ↦ ⟨⟨_, 𝟙 _, Over.homMk (X.left.affineOpenCover.f i), by simp⟩⟩
+
+/-- The `Spec` functor from affine `P`-schemes over `S` to `P`-schemes over `S` is dense
+if `P` is local at the source. -/
+instance isCoverDense_toOver_Spec [P.ContainsIdentities] :
+    (CostructuredArrow.toOver P Scheme.Spec S).IsCoverDense
+      ((precoverage P).comap
+        (Over.forget P ⊤ S ⋙ CategoryTheory.Over.forget S)).toGrothendieck :=
+  isCoverDense_toOver_Spec_of_le P
+    (precoverage_mono fun _ _ _ _ ↦ IsZariskiLocalAtSource.of_isOpenImmersion _)
+
+lemma isOneHypercoverDense_toOver_Spec_of_le [P.IsMultiplicative] [P.IsStableUnderBaseChange]
+    [P.HasOfPostcompProperty P] (hK : zariskiPrecoverage ≤ K) :
+    haveI := isCoverDense_toOver_Spec_of_le (S := S) P hK
+    Functor.IsOneHypercoverDense.{u} (CostructuredArrow.toOver P Scheme.Spec S)
+      ((CostructuredArrow.toOver P Scheme.Spec S).inducedTopology
+        (K.comap (Over.forget P ⊤ S ⋙ CategoryTheory.Over.forget S)).toGrothendieck)
+      (K.comap (Over.forget P ⊤ S ⋙ CategoryTheory.Over.forget S)).toGrothendieck :=
+  haveI := isCoverDense_toOver_Spec_of_le (S := S) P hK
+  Functor.IsOneHypercoverDense.of_hasPullbacks fun X ↦
+    ⟨_, _, _, ofArrows_affineOpenCover_mem P hK X.left.affineOpenCover⟩
+
+end
+
 variable (P : MorphismProperty Scheme.{u}) [P.IsMultiplicative] [IsZariskiLocalAtSource P]
   [P.IsStableUnderBaseChange] [P.HasOfPostcompProperty P]
 
-set_option backward.isDefEq.respectTransparency.types false in
-set_option backward.defeqAttrib.useBackward true in
-/-- The `Spec` functor from affine `P`-schemes over `S` to `P`-schemes over `S` is dense
-if `P` is local at the source. -/
-instance isCoverDense_toOver_Spec :
-    (CostructuredArrow.toOver P Scheme.Spec S).IsCoverDense (S.smallGrothendieckTopology P) where
-  is_cover U := by
-    rw [Scheme.mem_smallGrothendieckTopology]
-    let 𝒰 : Cover.{u} (precoverage P) U.left :=
-      U.left.affineCover.changeProp
-      (fun _ ↦ IsZariskiLocalAtSource.of_isOpenImmersion _)
-    let _ (i : 𝒰.I₀) : (𝒰.X i).Over S := ⟨𝒰.f i ≫ U.hom⟩
-    let _ : Cover.Over S 𝒰 := { isOver_map _ := ⟨rfl⟩ }
-    refine ⟨𝒰, inferInstance,
-      fun i ↦ P.comp_mem _ _ (𝒰.map_prop i) U.prop, fun X f ⟨i⟩ ↦ ?_⟩
-    rw [Sieve.coverByImage]
-    exact ⟨⟨affineOverMk (𝒰.f i ≫ U.hom) (P.comp_mem _ _ (𝒰.map_prop i) U.prop),
-      CostructuredArrow.homMk (𝟙 _) ⟨⟩ rfl, Over.homMk (𝒰.f i) (by simp) trivial,
-      by cat_disch⟩⟩
-
-set_option backward.isDefEq.respectTransparency.types false in
 instance isOneHypercoverDense_toOver_Spec :
     Functor.IsOneHypercoverDense.{u} (CostructuredArrow.toOver P Scheme.Spec S)
-      ((CostructuredArrow.toOver P Scheme.Spec S).inducedTopology (S.smallGrothendieckTopology P))
-      (S.smallGrothendieckTopology P) :=
-  Functor.IsOneHypercoverDense.of_hasPullbacks fun X ↦ by
-    let 𝒰 := affineOpenCover X.left
-    let 𝒱 : Cover (precoverage P) X.left :=
-      𝒰.openCover.changeProp (fun _ ↦ IsZariskiLocalAtSource.of_isOpenImmersion _)
-    let _ (i : 𝒱.I₀) : (𝒱.X i).Over S := ⟨𝒰.f i ≫ X.hom⟩
-    let : Cover.Over S 𝒱 := { isOver_map _ := ⟨rfl⟩ }
-    refine ⟨𝒰.I₀, fun i ↦ affineOverMk (𝒰.f i ≫ X.hom)
-      (P.comp_mem _ _ (IsZariskiLocalAtSource.of_isOpenImmersion (𝒰.f i)) X.prop),
-      fun i ↦ CostructuredArrow.homMk (𝒰.f i) (by simp), ?_⟩
-    rw [Scheme.mem_smallGrothendieckTopology]
-    exact ⟨𝒱, inferInstance, fun i ↦ P.comp_mem _ _ (𝒱.map_prop i) X.prop,
-      fun _ _ ⟨i⟩ ↦ (Sieve.mem_ofArrows_iff ..).mpr ⟨i, 𝟙 _, by cat_disch⟩⟩
+      ((CostructuredArrow.toOver P Scheme.Spec S).inducedTopology
+        ((precoverage P).comap
+          (Over.forget P ⊤ S ⋙ CategoryTheory.Over.forget S)).toGrothendieck)
+      ((precoverage P).comap
+        (Over.forget P ⊤ S ⋙ CategoryTheory.Over.forget S)).toGrothendieck :=
+  isOneHypercoverDense_toOver_Spec_of_le P
+    (precoverage_mono fun _ _ _ _ ↦ IsZariskiLocalAtSource.of_isOpenImmersion _)
 
 end AlgebraicGeometry.Scheme

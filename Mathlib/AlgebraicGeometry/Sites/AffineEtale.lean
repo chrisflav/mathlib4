@@ -65,8 +65,7 @@ instance : (AffineEtale.Spec S).Full :=
   inferInstanceAs <| (MorphismProperty.CostructuredArrow.toOver _ _ _).Full
 
 instance : (AffineEtale.Spec S).IsCoverDense S.smallEtaleTopology :=
-  inferInstanceAs <| (MorphismProperty.CostructuredArrow.toOver _ _ _).IsCoverDense
-    (S.smallGrothendieckTopology _)
+  isCoverDense_toOver_Spec _
 
 variable (S) in
 /-- The topology on the small affine étale site is the topology induced by `Spec` from

@@ -80,12 +80,9 @@ noncomputable def pointSmallEtale : (smallEtaleTopology S).Point where
   jointly_surjective {X} R hR φ := by
     cases X with | _ X f
     obtain ⟨φ : Spec (.of Ω) ⟶ X, rfl : φ ≫ f = s, rfl⟩ := Over.homMk_surjective φ
-    obtain ⟨𝒰, h, _, le⟩ := (mem_smallGrothendieckTopology _ _).1 hR
-    obtain ⟨i, y, hy⟩ := 𝒰.exists_eq (φ default)
-    obtain ⟨l, hl₁, hl₂⟩ := exists_fac_of_etale_of_isSepClosed (𝒰.f i) φ _ hy
-    have : 𝒰.f i ≫ f = 𝒰.X i ↘ S := HomIsOver.comp_over (f := 𝒰.f i) (S := S)
-    exact ⟨(𝒰.X i).asOverProp S inferInstance,
-      MorphismProperty.Over.homMk (𝒰.f i), le _ _ ⟨i⟩, Over.homMk l, by cat_disch⟩
+    obtain ⟨Y, g, y, hg, hy⟩ := mem_smallEtaleTopology_iff.1 hR (φ default)
+    obtain ⟨l, hl₁, hl₂⟩ := exists_fac_of_etale_of_isSepClosed g.left φ _ hy
+    exact ⟨_, _, hg, Over.homMk l (by simp [← hl₁, ← MorphismProperty.Over.w g]), by cat_disch⟩
 
 variable {s₀ : S} (hs₀ : s default = s₀)
 

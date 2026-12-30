@@ -29,6 +29,8 @@ The main definitions and theorems are:
 
 @[expose] public section
 
+universe w
+
 namespace CategoryTheory
 
 variable {C : Type _} [Category C]
@@ -198,6 +200,14 @@ lemma mem_toGrothendieck_iff_of_isStableUnderComposition [IsStableUnderCompositi
   · rw [← Sieve.generate_le_iff] at hle
     apply GrothendieckTopology.superset_covering _ hle
     exact generate_mem_toGrothendieck hR
+
+lemma mem_toGrothendieck_iff_exists_zeroHypercover [IsStableUnderComposition J]
+    [IsStableUnderBaseChange J] [J.HasPullbacks] [HasIsos J] [Small.{w} J] {X : C} {S : Sieve X} :
+    S ∈ J.toGrothendieck X ↔ ∃ 𝒰 : J.ZeroHypercover.{w} X, ∀ i, S (𝒰.f i) := by
+  rw [mem_toGrothendieck_iff_of_isStableUnderComposition]
+  refine ⟨fun ⟨R, hR, hle⟩ ↦ ?_, fun ⟨𝒰, h⟩ ↦ ⟨_, 𝒰.mem₀, Presieve.ofArrows_le_iff.2 h⟩⟩
+  obtain ⟨𝒰, rfl⟩ := mem_iff_exists_zeroHypercover.1 hR
+  exact ⟨𝒰.restrictIndexOfSmall, fun i ↦ hle _ _ ⟨_⟩⟩
 
 lemma toGrothendieck_toPretopology_eq_toGrothendieck [IsStableUnderComposition J]
     [IsStableUnderBaseChange J] [Limits.HasPullbacks C] [HasIsos J] :

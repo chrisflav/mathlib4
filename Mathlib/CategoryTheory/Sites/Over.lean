@@ -546,6 +546,14 @@ lemma over_toGrothendieck_eq_toGrothendieck_comap_forget (X : C) :
       ← Sieve.generate_map_eq_functorPushforward]
     exact Precoverage.Saturate.of _ _ hR
 
+variable {K} in
+lemma mem_over_toGrothendieck_iff [K.IsStableUnderComposition] [K.HasIsos]
+    [Precoverage.Small.{w} K] {X : C} {Y : Over X} {R : Sieve Y} :
+    R ∈ K.toGrothendieck.over X Y ↔ ∃ 𝒰 : K.ZeroHypercover.{w} Y.left,
+      ∀ i, R (Over.homMk (𝒰.f i) : Over.mk (𝒰.f i ≫ Y.hom) ⟶ Y) := by
+  simp_rw [GrothendieckTopology.mem_over_iff,
+    Precoverage.mem_toGrothendieck_iff_exists_zeroHypercover.{w}, Sieve.overEquiv_iff]
+
 end
 
 instance {X : C} (f : Over X) :

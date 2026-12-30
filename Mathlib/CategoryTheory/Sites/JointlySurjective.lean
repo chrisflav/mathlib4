@@ -100,6 +100,12 @@ lemma Presieve.mem_comap_jointlySurjectivePrecoverage_iff {X : C} {R : Presieve 
   · obtain ⟨Y, g, hg, hi⟩ := h x
     exact ⟨_, _, ⟨hg⟩, hi⟩
 
+lemma isUpperSet_comap_jointlySurjectivePrecoverage (X : C) :
+    IsUpperSet (Types.jointlySurjectivePrecoverage.comap F X) := by
+  intro R S hRS hR x
+  obtain ⟨_, _, ⟨hf⟩, hx⟩ := hR x
+  exact ⟨_, _, ⟨hRS _ _ hf⟩, hx⟩
+
 lemma Presieve.ofArrows_mem_comap_jointlySurjectivePrecoverage_iff {X : C} {ι : Type*}
     {Y : ι → C} {f : ∀ i, Y i ⟶ X} :
     ofArrows Y f ∈ Types.jointlySurjectivePrecoverage.comap F X ↔

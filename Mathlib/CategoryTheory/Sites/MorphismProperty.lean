@@ -105,6 +105,14 @@ abbrev grothendieckTopology (P : MorphismProperty C) [P.IsStableUnderBaseChange]
     GrothendieckTopology C :=
   P.coverage.toGrothendieck
 
+lemma mem_toGrothendieck_inf_precoverage_iff [P.IsMultiplicative] [P.IsStableUnderBaseChange]
+    {J : Precoverage C} [J.HasIsos] [J.IsStableUnderBaseChange] [J.IsStableUnderComposition]
+    [(J ⊓ P.precoverage).HasPullbacks] {X : C} (hJ : IsUpperSet (J X)) {R : Sieve X} :
+    R ∈ (J ⊓ P.precoverage).toGrothendieck X ↔ (fun _ f ↦ R f ∧ P f : Presieve X) ∈ J X := by
+  rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition]
+  exact ⟨fun ⟨T, hT, hle⟩ ↦ hJ (fun _ _ hf ↦ ⟨hle _ _ hf, hT.2 hf⟩) hT.1,
+    fun h ↦ ⟨_, ⟨h, fun _ _ hf ↦ hf.2⟩, fun _ _ hf ↦ hf.1⟩⟩
+
 section HasPullbacks
 
 variable [P.IsStableUnderBaseChange] [HasPullbacks C]

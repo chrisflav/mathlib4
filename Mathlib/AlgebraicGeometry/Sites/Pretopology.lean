@@ -79,13 +79,18 @@ alias ⟨exists_cover_of_mem_pretopology, _⟩ := mem_pretopology_iff
 lemma mem_grothendieckTopology_iff {X : Scheme.{u}} {S : Sieve X} :
     S ∈ grothendieckTopology P X ↔
       ∃ (𝒰 : Cover.{u} (precoverage P) X), Presieve.ofArrows 𝒰.X 𝒰.f ≤ S := by
-  simp_rw [grothendieckTopology, Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition]
-  refine ⟨fun ⟨R, hR, hle⟩ ↦ ?_, fun ⟨𝒰, hle⟩ ↦ ⟨.ofArrows 𝒰.X 𝒰.f, 𝒰.mem_pretopology, hle⟩⟩
-  rw [Precoverage.mem_iff_exists_zeroHypercover] at hR
-  obtain ⟨(𝒰 : Scheme.Cover _ _), rfl⟩ := hR
-  use 𝒰.ulift, le_trans (fun Y g ⟨i⟩ ↦ .mk _) hle
+  simp_rw [Presieve.ofArrows_le_iff]
+  exact Precoverage.mem_toGrothendieck_iff_exists_zeroHypercover
 
 alias ⟨exists_cover_of_mem_grothendieckTopology, _⟩ := mem_grothendieckTopology_iff
+
+lemma mem_grothendieckTopology_iff_forall_exists {X : Scheme.{u}} {R : Sieve X} :
+    R ∈ grothendieckTopology P X ↔
+      ∀ x : X, ∃ (Y : Scheme.{u}) (f : Y ⟶ X) (y : Y), R f ∧ P f ∧ f y = x := by
+  rw [grothendieckTopology, precoverage, MorphismProperty.mem_toGrothendieck_inf_precoverage_iff
+    (isUpperSet_comap_jointlySurjectivePrecoverage _ X),
+    Presieve.mem_comap_jointlySurjectivePrecoverage_iff]
+  simp [and_assoc]
 
 section
 
